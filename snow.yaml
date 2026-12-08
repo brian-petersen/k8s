@@ -1,0 +1,201 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: snow
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: snow-data
+  namespace: snow
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: longhorn
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: snow
+  namespace: snow
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: snow
+  template:
+    metadata:
+      labels:
+        app: snow
+    spec:
+      # The image runs as the unprivileged node user (uid/gid 1000) and writes
+      # SQLite to /app/data, so the Longhorn volume must be group-writable.
+      securityContext:
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        fsGroupChangePolicy: OnRootMismatch
+      containers:
+        - name: snow
+          image: ghcr.io/brian-petersen/snow:latest
+          env:
+            - name: SNOW_EDITION
+              value: private
+          ports:
+            - containerPort: 8787
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: 500m
+              memory: 1Gi
+          readinessProbe:
+            httpGet:
+              path: /api/health
+              port: 8787
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /api/health
+              port: 8787
+            initialDelaySeconds: 15
+            periodSeconds: 30
+          volumeMounts:
+            - name: data
+              mountPath: /app/data
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: snow-data
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: snow
+  namespace: snow
+spec:
+  type: ClusterIP
+  ports:
+    - protocol: TCP
+      port: 80
+      targetPort: 8787
+  selector:
+    app: snow
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: snow-ingress
+  namespace: snow
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt
+spec:
+  rules:
+    - host: snow.internal.luckywatcher.dev
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: snow
+                port:
+                  number: 80
+
+  tls:
+    - hosts:
+        - snow.internal.luckywatcher.dev
+      secretName: snow-internal-luckywatcher-dev-tls
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: snow-public-data
+  namespace: snow
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: longhorn
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: snow-public
+  namespace: snow
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: snow-public
+  template:
+    metadata:
+      labels:
+        app: snow-public
+    spec:
+      # Same unprivileged node user and group-writable Longhorn volume as the
+      # private edition, but its own SQLite cache in a separate PVC.
+      securityContext:
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        fsGroupChangePolicy: OnRootMismatch
+      containers:
+        - name: snow
+          image: ghcr.io/brian-petersen/snow:latest
+          env:
+            - name: SNOW_EDITION
+              value: public
+          ports:
+            - containerPort: 8787
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: 500m
+              memory: 1Gi
+          readinessProbe:
+            httpGet:
+              path: /api/health
+              port: 8787
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /api/health
+              port: 8787
+            initialDelaySeconds: 15
+            periodSeconds: 30
+          volumeMounts:
+            - name: data
+              mountPath: /app/data
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: snow-public-data
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: snow-public
+  namespace: snow
+spec:
+  type: ClusterIP
+  ports:
+    - protocol: TCP
+      port: 80
+      targetPort: 8787
+  selector:
+    app: snow-public
