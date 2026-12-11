@@ -6,7 +6,7 @@ metadata:
   labels:
     dashboards: grafana
 spec:
-  version: 13.2.4
+  version: 13.2.8
   config:
     plugins:
       preinstall_auto_update: "false"
