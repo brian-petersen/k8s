@@ -12,7 +12,7 @@ Personal Kubernetes homelab config for `brian-petersen`. Domain: `luckywatcher.d
 
 Two deployment methods coexist:
 
-1. **Helmfile** — used for `bootstrap/`, `forgejo/`, `librechat/`. Operate from the subdirectory:
+1. **Helmfile** — used for `bootstrap/`, `authentik/`, `forgejo/`, `keel/`. Operate from the subdirectory:
    ```sh
    cd bootstrap && helmfile diff && helmfile apply
    ```

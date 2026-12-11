@@ -1,0 +1,13 @@
+repositories:
+  - name: keel
+    url: https://keel-hq.github.io/keel
+
+releases:
+  # https://github.com/keel-hq/keel/tree/master/chart/keel
+  - name: keel
+    namespace: keel
+    chart: keel/keel
+    version: v1.2.3
+    createNamespace: true
+    values:
+      - keel-values.yaml

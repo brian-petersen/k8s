@@ -1,0 +1,61 @@
+# Keel chart v1.2.3 (app 0.22.4).
+# Watches Deployments annotated with keel.sh/* and rolls them out when the
+# image digest behind a mutable tag (e.g. :latest) changes.
+#
+# The only workloads enrolled are the self-published apps:
+#   snow, snow-public, my-personal-space
+
+# We don't manage any releases with Helm through Keel.
+helmProvider:
+  enabled: false
+
+polling:
+  enabled: true
+  # Per-Deployment keel.sh/pollSchedule annotations override this.
+  defaultSchedule: "@every 2m"
+
+service:
+  enabled: true
+  # Chart defaults to LoadBalancer; keel is reachable through the ingress only.
+  type: ClusterIP
+  externalPort: 9300
+
+basicauth:
+  enabled: true
+  user: admin
+  # The real password is injected from 1Password into the `keel` Secret
+  # (see secret.yaml.tpl) and reaches the container via envFrom.
+  # The chart fails to render when this value is empty, even with
+  # secret.create=false, so this placeholder only satisfies that check.
+  password: "injected-from-1password"
+
+secret:
+  # Use the Secret managed by secret.yaml.tpl instead of the chart's.
+  create: false
+  name: keel
+
+extraEnv:
+  # Require basic auth on the webhook endpoints too (native webhook, etc.).
+  - name: AUTHENTICATED_WEBHOOKS
+    value: "true"
+
+ingress:
+  enabled: true
+  ingressClassName: traefik
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt
+  hosts:
+    - host: keel.internal.luckywatcher.dev
+      paths:
+        - /
+  tls:
+    - secretName: keel-internal-luckywatcher-dev-tls
+      hosts:
+        - keel.internal.luckywatcher.dev
+
+resources:
+  requests:
+    cpu: 25m
+    memory: 64Mi
+  limits:
+    memory: 128Mi

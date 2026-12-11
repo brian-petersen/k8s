@@ -15,6 +15,11 @@ kind: Deployment
 metadata:
   name: my-personal-space
   namespace: my-personal-space
+  annotations:
+    keel.sh/policy: force
+    keel.sh/matchTag: "true"
+    keel.sh/trigger: poll
+    keel.sh/pollSchedule: "@every 2m"
 spec:
   replicas: 1
   strategy:

@@ -21,6 +21,11 @@ kind: Deployment
 metadata:
   name: snow
   namespace: snow
+  annotations:
+    keel.sh/policy: force
+    keel.sh/matchTag: "true"
+    keel.sh/trigger: poll
+    keel.sh/pollSchedule: "@every 2m"
 spec:
   replicas: 1
   strategy:
@@ -132,6 +137,11 @@ kind: Deployment
 metadata:
   name: snow-public
   namespace: snow
+  annotations:
+    keel.sh/policy: force
+    keel.sh/matchTag: "true"
+    keel.sh/trigger: poll
+    keel.sh/pollSchedule: "@every 2m"
 spec:
   replicas: 1
   strategy:

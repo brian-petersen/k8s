@@ -40,6 +40,39 @@ in cloudflare is necessary.
 1. Add the url to the service:
    `<service-name>.<namespace-name>.svc.cluster.local:<service-port>`
 
+## Automated App Deploys (Keel)
+
+Keel watches the self-published `:latest` images and rolls out their Deployments
+when the image digest behind the tag changes. Polling runs every 2 minutes, so
+`docker push` is enough; no webhook from GitHub is required.
+
+Enrolled Deployments carry these annotations:
+
+    keel.sh/policy: force
+    keel.sh/matchTag: "true"
+    keel.sh/trigger: poll
+    keel.sh/pollSchedule: "@every 2m"
+
+Keel is installed from `keel/`:
+
+    cd keel && helmfile diff && helmfile apply
+
+The admin password lives in `op://Personal/Keel/password` and is applied
+separately, after the namespace exists:
+
+    kubectl create namespace keel
+    cat keel/secret.yaml.tpl | op inject | kubectl apply -f -
+
+The UI and API are tailnet-only at https://keel.internal.luckywatcher.dev
+(basic auth, user `admin`). Trigger an immediate deploy:
+
+    curl -u "admin:$(op read op://Personal/Keel/password)" \
+      -X POST https://keel.internal.luckywatcher.dev/v1/webhooks/native \
+      -d '{"name":"ghcr.io/brian-petersen/snow","tag":"latest"}'
+
+Note that `snow` and `snow-public` share the same image, so triggering a deploy
+for that image restarts both Deployments.
+
 ## Other Tips
 
 - [Grafana Dashboards](https://grafana.com/grafana/dashboards/) -
