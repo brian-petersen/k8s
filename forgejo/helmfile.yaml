@@ -8,6 +8,6 @@ releases:
   - name: forgejo
     namespace: forgejo
     chart: forgejo/forgejo
-    version: 17.1.1
+    version: 17.3.3
     values:
       - forgejo-values.yaml
